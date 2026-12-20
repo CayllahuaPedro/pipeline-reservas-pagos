@@ -66,6 +66,13 @@ def _aplicar_reglas(conn: sqlite3.Connection, evento: dict) -> str:
         "SELECT evento_id, monto_usd FROM pagos WHERE reserva_id = ? AND resultado IN ('aplicado', 'parcial')",
         (reserva_id,),
     ).fetchall()
+    if reserva["estado"] == "confirmada" and not previos:
+        return revisar(
+            "pago_reserva_ya_confirmada",
+            f"pago aprobado de {monto} USD sobre una reserva que ya figuraba confirmada sin pagos registrados: "
+            "posible doble cobro o pago por otra vía",
+        )
+
     pagado_previo = sum(p["monto_usd"] for p in previos)
     if pagado_previo >= total:
         ids = ", ".join(p["evento_id"] for p in previos)

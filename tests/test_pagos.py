@@ -112,6 +112,13 @@ def test_rechazado_y_pendiente_no_confirman(conn_reservas, json_pagos):
     assert resultado_pago(conn_reservas, "evt_010") == "pendiente"
 
 
+def test_pago_sobre_reserva_ya_confirmada_sin_pagos_va_a_revision(conn_reservas, json_pagos):
+    procesar_pagos(conn_reservas, json_pagos(evento("evt_z", "R-1017", 4200)))
+
+    assert resultado_pago(conn_reservas, "evt_z") == "en_revision"
+    assert "ya figuraba confirmada" in motivo(conn_reservas, "pago_reserva_ya_confirmada", "evt_z")
+
+
 def test_monto_reserva_null_no_se_aplica(conn_reservas, json_pagos):
     procesar_pagos(conn_reservas, json_pagos(evento("evt_x", "R-1016", 5800)))
 
