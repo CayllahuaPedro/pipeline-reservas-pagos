@@ -1,0 +1,11 @@
+mensaje_id,categoria,revision,justificacion
+M-01,cambio_fecha,si,"pide adelantar un día pero del 29 al 27 son dos: contradice los datos"
+M-02,problema_pago,no,"tarjeta rechazada, coincide con evt_003 rechazado"
+M-03,consulta,no,"pregunta concreta sobre el paquete"
+M-04,problema_pago,si,"reclama dos cobros pero hay un solo pago registrado"
+M-05,otro,si,"charla sin una solicitud concreta"
+M-06,otro,si,"mezcla cambio de pasajero y pago en cuotas"
+M-07,otro,si,"cancelación: no entra en ninguna categoría"
+M-08,consulta,no,"pregunta concreta de logística"
+M-09,problema_pago,si,"dice que pagó pero no hay pagos registrados"
+M-10,consulta,no,"pregunta por disponibilidad"

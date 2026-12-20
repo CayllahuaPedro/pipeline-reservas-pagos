@@ -22,7 +22,7 @@ def procesar_mensajes(conn: sqlite3.Connection, clasificador: Clasificador, ruta
                 resumen.cacheados += 1
                 continue
             try:
-                clasificacion = clasificador.clasificar(fila["mensaje"], _contexto(conn, reserva_id))
+                clasificacion = clasificador.clasificar(fila["mensaje"], contexto_reserva(conn, reserva_id))
             except ErrorClasificacion:
                 resumen.fallidos += 1
                 continue
@@ -36,7 +36,7 @@ def _ya_clasificado(conn: sqlite3.Connection, mensaje_id: str) -> bool:
     return conn.execute("SELECT 1 FROM clasificaciones WHERE mensaje_id = ?", (mensaje_id,)).fetchone() is not None
 
 
-def _contexto(conn: sqlite3.Connection, reserva_id: str) -> str:
+def contexto_reserva(conn: sqlite3.Connection, reserva_id: str) -> str:
     reserva = conn.execute(
         "SELECT viaje, fecha_viaje, monto_usd, estado FROM reservas WHERE reserva_id = ?", (reserva_id,)
     ).fetchone()
