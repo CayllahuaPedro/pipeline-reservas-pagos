@@ -25,9 +25,10 @@ def _cargar_fila(conn: sqlite3.Connection, crm: CRM, fila: dict[str, str]) -> in
     reserva_id = fila["reserva_id"].strip()
     email = normalizar_email(fila["email"])
     email_ok = email_valido(email)
-    cliente_id = crm.obtener_o_crear_cliente(
+    cliente = crm.obtener_o_crear_cliente(
         fila["nombre"].strip(), email if email_ok else None, normalizar_telefono(fila["telefono"])
     )
+    cliente_id = cliente.id
     fecha = _fecha_o_none(fila["fecha_viaje"])
     monto = parsear_monto(fila["monto_usd"])
     reserva = (cliente_id, fila["viaje"].strip(), fecha, monto)
@@ -45,6 +46,14 @@ def _cargar_fila(conn: sqlite3.Connection, crm: CRM, fila: dict[str, str]) -> in
         return 0
 
     _marcar_problemas(conn, reserva_id, fila, email, email_ok, fecha, monto)
+    if cliente.email_en_conflicto:
+        marcar_para_revision(
+            conn,
+            "cliente_posible_duplicado",
+            reserva_id,
+            f"el teléfono coincide con un cliente de email {cliente.email_en_conflicto!r}, pero esta reserva trae "
+            f"{email!r}: se asoció a ese cliente, confirmar si es la misma persona",
+        )
     return 1
 
 

@@ -7,13 +7,20 @@ concilia los avisos de pago contra las reservas y clasifica con IA los mensajes 
 si lo corrés N veces, la base queda igual que después de la primera corrida. Todo lo que no cierra va a una cola de
 `revision_humana`, con el motivo explicado para la persona que la tiene que atender.
 
+**En 30 segundos:**
+
+- **Pagos sin duplicar:** `evento_id` es clave primaria con `ON CONFLICT DO NOTHING`, en una transacción por evento. Un mismo pago con dos IDs (`evt_007`/`evt_008`) lo frena una regla de negocio.
+- **Clientes sin duplicar:** se identifican por email normalizado y, si falta, por teléfono. Si el teléfono coincide pero el email es otro, se asocian y van a revisión.
+- **IA:** Claude Haiku con salida estructurada. Va a revisión si la confianza es baja, si el mensaje no encaja, si mezcla temas o si contradice los datos de la reserva. Lo medí contra respuestas esperadas.
+- **Correrlo dos veces:** la segunda corrida da 0 reservas, 0 pagos y 0 llamadas al modelo. Hay un test que lo verifica.
+
 ## Cómo correrlo
 
 ```bash
 uv sync
 read -rs -p "API key: " K && printf 'ANTHROPIC_API_KEY=%s\n' "$K" > .env && unset K   # una sola vez
 uv run --env-file .env python -m pipeline.main     # correrlo dos veces: los conteos no cambian
-uv run pytest                                       # 42 tests; no usan la API (también corren en CI)
+uv run pytest                                       # 44 tests; no usan la API (también corren en CI)
 uv run --env-file .env python -m pipeline.evaluar  # mide el clasificador contra respuestas esperadas
 ```
 
@@ -46,6 +53,7 @@ La idempotencia la garantiza el motor de la base, no un `SELECT` previo para ver
 | Tema | Decisión | Por qué |
 |---|---|---|
 | Identidad del cliente | Email normalizado (`trim` + minúsculas); si falta o es inválido, el teléfono | R-1001 y R-1005 son la misma persona escrita distinto. El teléfono lo confirma y resuelve R-1006, que no tiene email. |
+| Mismo teléfono, otro email | Se asocia al cliente existente y va a revisión (`cliente_posible_duplicado`) | Puede ser la misma persona con otro email o una familia que comparte celular. No se adivina: lo confirma una persona. |
 | CSV de reservas | Es la carga inicial (`ON CONFLICT DO NOTHING`), no un upsert | Si se re-aplicara en cada corrida, devolvería a `pendiente_pago` reservas que ya confirmó un pago, y nadie las volvería a confirmar. |
 | Montos inválidos | Se guardan como `NULL` y van a revisión; nunca se corrigen solos | Es tentador cambiar `-6100` por `6100`, pero adivinar un monto cuesta plata real. |
 | Fechas `dd/mm/aaaa` | Se convierten a ISO, con la convención argentina | `23/05/2027` no es ambigua. Un formato que no se reconoce va a revisión. |
@@ -133,32 +141,3 @@ implementación. Yo dirigí las decisiones y revisé cada paso. Lo que la IA pro
   IA"). No ajusté el prompt para forzar ese caso: lo documenté como límite del enfoque.
 - **Caso de borde que faltaba.** Revisando el código encontramos que un pago sobre una reserva que la planilla ya
   marcaba `confirmada` se aplicaba sin aviso. Lo cubrí con un test y una regla nueva.
-
----
-
-## Consigna
-
-### Contexto
-
-Una empresa vende viajes deportivos. Las reservas están en una planilla (tipo Airtable), los clientes en un CRM
-(tipo HubSpot) y los pagos llegan como avisos de un proveedor de pagos.
-
-Los datos de ejemplo están en `data/`:
-
-- `reservas.csv`
-- `avisos_de_pago.json`
-- `mensajes_clientes.csv`
-
-### Objetivos
-
-1. **Leer las reservas y cargar los clientes en el CRM sin duplicación**  
-   El CRM puede ser simulado con una base de datos local.
-2. **Procesar los avisos de pago y actualizar el estado de cada reserva.** Ningún pago debería registrarse dos
-   veces, y todo lo que no cierre debería quedar marcado para que lo revise una persona.
-3. **Usar IA para clasificar los mensajes de los clientes** (por ejemplo: cambio de fecha, problema de pago o
-   consulta). Cuando la IA no esté segura, el mensaje debería quedar marcado para revisión humana.
-
-Se pueden usar las herramientas, librerías y modelos que se prefieran. No hace falta construir integraciones
-reales ni una interfaz gráfica: la prioridad es que la lógica funcione y que las decisiones estén bien justificadas.
-
-**Requisito clave:** si el programa se ejecuta dos veces seguidas, no se debe duplicar nada.

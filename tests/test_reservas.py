@@ -78,3 +78,19 @@ def test_segunda_carga_no_pisa_estado_actualizado(conn, csv_reservas):
 
     assert nuevas == 0
     assert conn.execute("SELECT estado FROM reservas").fetchone()[0] == "confirmada"
+
+
+def test_mismo_telefono_con_otro_email_se_asocia_pero_va_a_revision(conn, csv_reservas):
+    otra_persona = "R-2001,Ana Fernández,ana.fernandez@gmail.com,+54 9 11 5555-1201,Maratón de Berlín 2027,2027-09-26,2400,pendiente_pago"
+    cargar_reservas(conn, SqliteCRM(conn), csv_reservas(R1001, otra_persona))
+
+    assert contar(conn, "clientes") == 1
+    assert ("cliente_posible_duplicado", "R-2001") in revisiones(conn)
+
+
+def test_cliente_sin_email_que_luego_aparece_con_email_no_genera_conflicto(conn, csv_reservas):
+    con_email = R1006.replace("Valentina Torres,,", "Valentina Torres,valentina.torres@gmail.com,").replace("R-1006", "R-2002")
+    cargar_reservas(conn, SqliteCRM(conn), csv_reservas(R1006, con_email))
+
+    assert contar(conn, "clientes") == 1
+    assert ("cliente_posible_duplicado", "R-2002") not in revisiones(conn)
