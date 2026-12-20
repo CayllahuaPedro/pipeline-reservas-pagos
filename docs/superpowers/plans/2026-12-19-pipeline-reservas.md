@@ -44,8 +44,8 @@
   - `normalizar_fecha(raw: str) -> str` (acepta ISO y `dd/mm/aaaa`; devuelve `aaaa-mm-dd`; si no reconoce el formato, `ValueError`)
   - `parsear_monto(raw: str) -> int | None` (`None` si viene vacío o es ≤ 0)
 
-- [ ] **Step 1:** `uv init --no-workspace`, `uv add anthropic`, `uv add --dev pytest`, y mover los datos a `data/`.
-- [ ] **Step 2: Tests**
+- [x] **Step 1:** `uv init --no-workspace`, `uv add anthropic`, `uv add --dev pytest`, y mover los datos a `data/`.
+- [x] **Step 2: Tests**
 ```python
 def test_email_normaliza_mayusculas_y_espacios():
     assert normalizar_email("Lucas.Fernandez@Gmail.com ") == "lucas.fernandez@gmail.com"
@@ -62,9 +62,9 @@ def test_fecha_iso_se_mantiene():
 def test_monto_negativo_y_vacio_son_none():
     assert parsear_monto("-6100") is None and parsear_monto("") is None and parsear_monto("4200") == 4200
 ```
-- [ ] **Step 3:** `uv run pytest tests/test_normalizacion.py -v` → FAIL (ImportError).
-- [ ] **Step 4:** Implementar `pipeline/normalizacion.py`.
-- [ ] **Step 5:** `uv run pytest tests/test_normalizacion.py -v` → PASS.
+- [x] **Step 3:** `uv run pytest tests/test_normalizacion.py -v` → FAIL (ImportError).
+- [x] **Step 4:** Implementar `pipeline/normalizacion.py`.
+- [x] **Step 5:** `uv run pytest tests/test_normalizacion.py -v` → PASS.
 
 ### Task 2: Base de datos, CRM y carga de reservas
 
@@ -82,7 +82,7 @@ def test_monto_negativo_y_vacio_son_none():
 - Tipos de revisión: `cliente_sin_email`, `cliente_email_invalido`, `reserva_monto_invalido`, `reserva_fecha_invalida`, `reserva_duplicada_distinta`. Referencia: `reserva_id`.
 - Fixture `conn` en `tests/conftest.py`: `conectar(":memory:")`. Fixture `csv_reservas(tmp_path)`: escribe un CSV con las filas que le pasan.
 
-- [ ] **Step 1: Tests** (`tests/test_reservas.py`, con filas armadas a mano a partir de los datos reales)
+- [x] **Step 1: Tests** (`tests/test_reservas.py`, con filas armadas a mano a partir de los datos reales)
 ```python
 def test_mismo_cliente_con_email_distinto_formato_se_deduplica(...)  # R-1001 + R-1005 → 1 cliente, 2 reservas
 def test_cliente_sin_email_se_crea_por_telefono_y_va_a_revision(...) # R-1006 → revision tipo cliente_sin_email
@@ -92,9 +92,9 @@ def test_fila_identica_repetida_no_duplica_ni_genera_revision(...)   # R-1007 x2
 def test_reserva_repetida_con_datos_distintos_va_a_revision(...)     # mismo id, otro monto → reserva_duplicada_distinta
 def test_segunda_carga_no_pisa_estado_actualizado(...)               # carga, UPDATE estado='confirmada', recarga → sigue 'confirmada'
 ```
-- [ ] **Step 2:** `uv run pytest tests/test_reservas.py -v` → FAIL.
-- [ ] **Step 3:** Implementar `db.py`, `revision.py`, `crm.py` y `reservas.py`. Para detectar un duplicado con datos distintos: si el `INSERT ... ON CONFLICT DO NOTHING` no insertó, comparar la fila guardada contra la nueva (viaje, fecha, monto, cliente).
-- [ ] **Step 4:** `uv run pytest -v` → PASS.
+- [x] **Step 2:** `uv run pytest tests/test_reservas.py -v` → FAIL.
+- [x] **Step 3:** Implementar `db.py`, `revision.py`, `crm.py` y `reservas.py`. Para detectar un duplicado con datos distintos: si el `INSERT ... ON CONFLICT DO NOTHING` no insertó, comparar la fila guardada contra la nueva (viaje, fecha, monto, cliente).
+- [x] **Step 4:** `uv run pytest -v` → PASS.
 
 ### Task 3: Conciliación de pagos
 
@@ -112,7 +112,7 @@ def test_segunda_carga_no_pisa_estado_actualizado(...)               # carga, UP
      Si `pagado_previo >= monto` → `pago_posible_doble_cobro`, con un motivo que nombre el o los `evento_id` previos.
   3. `UPDATE pagos SET resultado = ?`.
 
-- [ ] **Step 1: Tests**
+- [x] **Step 1: Tests**
 ```python
 def test_evento_repetido_en_el_archivo_se_registra_una_vez(...)      # evt_002 x2 → 1 fila, ya_procesados == 1, R-1005 confirmada
 def test_dos_eventos_distintos_mismo_pago_segundo_va_a_revision(...)  # evt_007/evt_008 → evt_007 aplicado, evt_008 en_revision, motivo contiene "evt_007"
@@ -124,9 +124,9 @@ def test_monto_reserva_null_no_se_aplica(...)                         # Review F
 def test_error_a_mitad_hace_rollback(monkeypatch, ...)                # Review Focus 3: forzar excepción en la regla → 0 filas en pagos; segunda corrida sin el fallo → registrado
 def test_segunda_corrida_no_registra_nada(...)                        # nuevos == 0
 ```
-- [ ] **Step 2:** `uv run pytest tests/test_pagos.py -v` → FAIL.
-- [ ] **Step 3:** Implementar `pipeline/pagos.py`.
-- [ ] **Step 4:** `uv run pytest -v` → PASS.
+- [x] **Step 2:** `uv run pytest tests/test_pagos.py -v` → FAIL.
+- [x] **Step 3:** Implementar `pipeline/pagos.py`.
+- [x] **Step 4:** `uv run pytest -v` → PASS.
 
 ### Task 4: Clasificación de mensajes
 
@@ -145,7 +145,7 @@ def test_segunda_corrida_no_registra_nada(...)                        # nuevos =
 - Tipo de revisión: `mensaje_dudoso`. Referencia: `mensaje_id`.
 - `FakeClasificador` en `tests/conftest.py`: devuelve resultados fijos por texto, cuenta las llamadas y puede lanzar una excepción para un mensaje dado.
 
-- [ ] **Step 1: Tests**
+- [x] **Step 1: Tests**
 ```python
 def test_motivo_revision_baja_confianza(): ...       # confianza 0.5 → contiene "confianza"
 def test_motivo_revision_otro(): ...
@@ -155,9 +155,9 @@ def test_segunda_corrida_no_llama_al_modelo(...)      # fake.llamadas == 10 tras
 def test_falla_de_api_deja_mensaje_pendiente(...)     # Review Focus 4: fallidos == 1, ese mensaje no está en clasificaciones; la siguiente corrida sin fallo lo clasifica
 def test_contexto_reserva_inexistente(...)            # Review Focus 5: el fake recibe un contexto que contiene "reserva no encontrada"
 ```
-- [ ] **Step 2:** `uv run pytest tests/test_mensajes.py -v` → FAIL.
-- [ ] **Step 3:** Leer `python/claude-api/README.md` del skill claude-api para la sintaxis exacta de structured outputs y effort. Implementar `clasificador.py` y `mensajes.py`. Atrapar `anthropic.APIError` por mensaje, contarlo en `fallidos` y no guardar nada de ese mensaje.
-- [ ] **Step 4:** `uv run pytest -v` → PASS.
+- [x] **Step 2:** `uv run pytest tests/test_mensajes.py -v` → FAIL.
+- [x] **Step 3:** Leer `python/claude-api/README.md` del skill claude-api para la sintaxis exacta de structured outputs y effort. Implementar `clasificador.py` y `mensajes.py`. Atrapar `anthropic.APIError` por mensaje, contarlo en `fallidos` y no guardar nada de ese mensaje.
+- [x] **Step 4:** `uv run pytest -v` → PASS.
 
 ### Task 5: Orquestación, test de idempotencia y README
 
@@ -170,7 +170,7 @@ def test_contexto_reserva_inexistente(...)            # Review Focus 5: el fake 
   - `ejecutar(ruta_db: str, dir_datos: str, clasificador: Clasificador) -> dict[str, int]`: corre clientes/reservas → pagos → mensajes, en ese orden (los mensajes necesitan los pagos ya registrados para armar el contexto). Devuelve `COUNT(*)` por tabla.
   - `main()`: CLI `uv run python -m pipeline.main [--db pipeline.db] [--datos data]`. Imprime el resumen de cada paso, los conteos por tabla y la cola de revisión (`tipo | referencia | motivo`).
 
-- [ ] **Step 1: Test**
+- [x] **Step 1: Test**
 ```python
 def test_correr_dos_veces_no_duplica_nada(tmp_path):
     fake = FakeClasificador(...)
@@ -179,8 +179,8 @@ def test_correr_dos_veces_no_duplica_nada(tmp_path):
     assert primera == segunda
     assert primera["pagos"] == 10 and primera["reservas"] == 22 and primera["clientes"] == 19
 ```
-- [ ] **Step 2:** `uv run pytest tests/test_idempotencia.py -v` → FAIL.
-- [ ] **Step 3:** Implementar `main.py`.
-- [ ] **Step 4:** `uv run pytest -v` → PASS.
-- [ ] **Step 5:** Corrida real: `uv run python -m pipeline.main` dos veces seguidas. Esperado: conteos idénticos, y en la segunda corrida `clasificados == 0` y `nuevos == 0`.
-- [ ] **Step 6:** README con: qué hace, cómo correrlo, decisiones (con el porqué en una línea cada una), problemas encontrados en los datos, qué quedó afuera y por qué, y cómo se usó la IA (completa Pedro, con lo real).
+- [x] **Step 2:** `uv run pytest tests/test_idempotencia.py -v` → FAIL.
+- [x] **Step 3:** Implementar `main.py`.
+- [x] **Step 4:** `uv run pytest -v` → PASS.
+- [x] **Step 5:** Corrida real: `uv run python -m pipeline.main` dos veces seguidas. Esperado: conteos idénticos, y en la segunda corrida `clasificados == 0` y `nuevos == 0`.
+- [x] **Step 6:** README con: qué hace, cómo correrlo, decisiones (con el porqué en una línea cada una), problemas encontrados en los datos, qué quedó afuera y por qué, y cómo se usó la IA (completa Pedro, con lo real).

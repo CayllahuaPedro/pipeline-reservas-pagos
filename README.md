@@ -1,5 +1,7 @@
 # Pipeline de reservas, pagos y mensajes
 
+[![tests](https://github.com/CayllahuaPedro/pipeline-reservas-pagos/actions/workflows/tests.yml/badge.svg)](https://github.com/CayllahuaPedro/pipeline-reservas-pagos/actions/workflows/tests.yml)
+
 Programa de línea de comandos que hace tres cosas: carga los clientes de una planilla de reservas en un CRM simulado,
 concilia los avisos de pago contra las reservas y clasifica con IA los mensajes de los clientes. **Es idempotente:**
 si lo corrés N veces, la base queda igual que después de la primera corrida. Todo lo que no cierra va a una cola de
@@ -11,7 +13,8 @@ si lo corrés N veces, la base queda igual que después de la primera corrida. T
 uv sync
 read -rs -p "API key: " K && printf 'ANTHROPIC_API_KEY=%s\n' "$K" > .env && unset K   # una sola vez
 uv run --env-file .env python -m pipeline.main     # correrlo dos veces: los conteos no cambian
-uv run pytest                                       # 39 tests; no usan la API
+uv run pytest                                       # 42 tests; no usan la API (también corren en CI)
+uv run --env-file .env python -m pipeline.evaluar  # mide el clasificador contra respuestas esperadas
 ```
 
 Para empezar de cero: `rm pipeline.db`.
@@ -29,6 +32,7 @@ Hay dos capas, porque hay dos problemas distintos:
 |---|---|---|
 | El mismo aviso llega dos veces | `evt_002` repetido | **La base de datos.** `evento_id` es clave primaria y el insert usa `ON CONFLICT DO NOTHING`. Las reglas se aplican solo si la inserción ocurrió. |
 | El mismo pago llega con dos IDs distintos | `evt_007` y `evt_008`, con un minuto de diferencia | **Una regla de negocio.** Si la reserva ya está pagada, el pago nuevo no se aplica y va a revisión como "posible doble cobro". |
+| Llega un pago para una reserva que la planilla ya marcaba `confirmada` | No está en los datos; lo agregué como caso de borde (R-1009 y R-1017 están confirmadas y sin pagos) | **Una regla de negocio.** Probablemente ya se pagó por otra vía, así que va a revisión en lugar de aplicarse en silencio. |
 
 Cada evento se procesa en **una transacción**: registrar el pago, actualizar la reserva y encolar la revisión pasan
 todos juntos o no pasa ninguno. Si el programa se corta a la mitad, se hace rollback y la próxima corrida lo retoma
@@ -79,6 +83,28 @@ La idempotencia la garantiza el motor de la base, no un `SELECT` previo para ver
 | M-07 | "Quiero cancelar": no entra en ninguna categoría | Revisión: `otro` |
 | M-01 | Pide adelantar "un día", pero del 29 al 27 son dos | ⚠️ **El modelo no lo detectó.** Ver limitaciones. |
 
+## Qué tan bien clasifica la IA
+
+`evals/mensajes_esperados.csv` tiene la categoría y la decisión de revisión esperadas para cada mensaje, con su
+justificación. `python -m pipeline.evaluar` compara el modelo contra esas respuestas (con `--modelo` se prueba otro).
+
+| Modelo | Categoría | Ruteo a revisión | Costo relativo | Falló en |
+|---|---|---|---|---|
+| `claude-haiku-5-5` | 9/10 | 8/10 | 1x | M-01, M-05 |
+| `claude-sonnet-5-5` | 9/10 | 9/10 | ~20x | M-01 |
+
+**Me quedo con Haiku.** El único caso extra que resuelve Sonnet es M-05, una charla sin pedido concreto. Si se
+escapa, alguien de atención la responde como consulta y no se pierde nada. El caso que sí importa, M-01, lo fallan
+los dos.
+
+**Lo que muestra M-01:** Sonnet escribió en su `motivo` que había ambigüedad ("un día antes sería el 28 y menciona el
+27") y que convenía revisarlo, pero sus campos estructurados no lo marcaron. El razonamiento en texto libre y los
+flags no siempre coinciden, y el ruteo depende solo de los flags. Por eso las validaciones de fechas y montos tienen
+que ser reglas de código, no responsabilidad del modelo.
+
+Con 10 mensajes, esto es una prueba de humo, no una métrica estadística, y el modelo no es determinístico: los números
+pueden variar un caso entre corridas.
+
 ## Qué quedó afuera y por qué
 
 - **HubSpot y Airtable reales.** La consigna no los pide. El puerto `CRM` deja preparado el reemplazo.
@@ -103,8 +129,10 @@ implementación. Yo dirigí las decisiones y revisé cada paso. Lo que la IA pro
   proveedor: el sistema registra un solo pago, y por eso el reclamo de M-04 tiene que verlo una persona.
 - **"Reintentos fuera de alcance".** Lo puso en la lista de lo que quedaba afuera. Al cuestionarlo, quedó claro que el
   SDK ya reintenta los errores transitorios y que la idempotencia funciona como reintento entre corridas.
-- **Clasificación en producción.** Haiku resolvió bien 9 de los 10 mensajes, pero no vio la inconsistencia de M-01.
-  No ajusté el prompt para forzar ese caso: lo documenté como límite del enfoque.
+- **Clasificación en producción.** Ningún modelo detectó la inconsistencia de M-01 (ver "Qué tan bien clasifica la
+  IA"). No ajusté el prompt para forzar ese caso: lo documenté como límite del enfoque.
+- **Caso de borde que faltaba.** Revisando el código encontramos que un pago sobre una reserva que la planilla ya
+  marcaba `confirmada` se aplicaba sin aviso. Lo cubrí con un test y una regla nueva.
 
 ---
 
