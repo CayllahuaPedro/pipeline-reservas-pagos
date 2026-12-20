@@ -16,6 +16,8 @@ uv run pytest                                       # 39 tests; no usan la API
 
 Para empezar de cero: `rm pipeline.db`.
 
+Para explorar las tablas en el navegador: `uvx datasette pipeline.db` (abrí http://127.0.0.1:8001).
+
 **Resultado esperado en la segunda corrida:** 0 reservas nuevas, 0 pagos nuevos y 0 mensajes enviados al modelo.
 Los conteos dan siempre `clientes 19 · reservas 22 · pagos 10 · clasificaciones 10`.
 
@@ -81,7 +83,8 @@ La idempotencia la garantiza el motor de la base, no un `SELECT` previo para ver
 
 - **HubSpot y Airtable reales.** La consigna no los pide. El puerto `CRM` deja preparado el reemplazo.
 - **Endpoint HTTP para los webhooks de pago.** Los avisos se leen del JSON. La lógica de deduplicación sería la misma.
-- **Interfaz gráfica.** La consigna prioriza la lógica. La salida es un resumen en la terminal más la base SQLite.
+- **Interfaz gráfica.** La consigna prioriza la lógica. La salida es un resumen en la terminal más la base SQLite;
+  para inspeccionarla uso [Datasette](https://datasette.io), que no requiere escribir código.
 - **Matching difuso de nombres.** Email más teléfono es determinístico y alcanza para estos datos. Comparar nombres por similitud trae falsos positivos.
 - **Validaciones determinísticas sobre los mensajes.** M-01 muestra que el modelo puede pasar por alto errores aritméticos de fechas. En producción, eso lo resolvería una regla de código, no el LLM.
 
