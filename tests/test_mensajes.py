@@ -35,6 +35,16 @@ def test_motivo_revision_otro():
     assert "ninguna categoría" in motivo_revision(clasificacion(categoria="otro"))
 
 
+def test_motivo_revision_cancelacion_pide_gestion_manual():
+    motivo = motivo_revision(clasificacion(categoria="cancelacion"))
+    assert "cancelación" in motivo and "ninguna categoría" not in motivo
+
+
+def test_motivo_revision_otro_con_varios_temas_solo_reporta_la_mezcla():
+    motivo = motivo_revision(clasificacion(categoria="otro", temas_multiples=True))
+    assert "varios temas" in motivo and "ninguna categoría" not in motivo
+
+
 def test_motivo_revision_multiples_temas():
     assert "varios temas" in motivo_revision(clasificacion(temas_multiples=True))
 

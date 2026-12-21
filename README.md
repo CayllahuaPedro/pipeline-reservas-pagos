@@ -11,7 +11,7 @@ si lo corrés N veces, la base queda igual que después de la primera corrida. T
 
 - **Pagos sin duplicar:** `evento_id` es clave primaria con `ON CONFLICT DO NOTHING`, en una transacción por evento. Un mismo pago con dos IDs (`evt_007`/`evt_008`) lo frena una regla de negocio.
 - **Clientes sin duplicar:** se identifican por email normalizado y, si falta, por teléfono. Si el teléfono coincide pero el email es otro, se asocian y van a revisión.
-- **IA:** Claude Haiku con salida estructurada. Va a revisión si la confianza es baja, si el mensaje no encaja, si mezcla temas o si contradice los datos de la reserva. Lo medí contra respuestas esperadas.
+- **IA:** Claude Haiku con salida estructurada. Va a revisión si la confianza es baja, si es una cancelación, si el mensaje no encaja, si mezcla temas o si contradice los datos de la reserva. Lo medí contra respuestas esperadas.
 - **Correrlo dos veces:** la segunda corrida da 0 reservas, 0 pagos y 0 llamadas al modelo. Hay un test que lo verifica.
 
 ## Cómo correrlo
