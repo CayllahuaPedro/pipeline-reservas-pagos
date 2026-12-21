@@ -11,7 +11,7 @@ si lo corrés N veces, la base queda igual que después de la primera corrida. T
 
 - **Pagos sin duplicar:** `evento_id` es clave primaria con `ON CONFLICT DO NOTHING`, en una transacción por evento. Un mismo pago con dos IDs (`evt_007`/`evt_008`) lo frena una regla de negocio.
 - **Clientes sin duplicar:** se identifican por email normalizado y, si falta, por teléfono. Si el teléfono coincide pero el email es otro, se asocian y van a revisión.
-- **IA:** Claude Haiku con salida estructurada. Va a revisión si la confianza es baja, si el mensaje no encaja, si mezcla temas o si contradice los datos de la reserva. Lo medí contra respuestas esperadas.
+- **IA:** Claude Haiku con salida estructurada. Va a revisión si la confianza es baja, si es una cancelación, si el mensaje no encaja, si mezcla temas o si contradice los datos de la reserva. Lo medí contra respuestas esperadas.
 - **Correrlo dos veces:** la segunda corrida da 0 reservas, 0 pagos y 0 llamadas al modelo. Hay un test que lo verifica.
 
 ## Cómo correrlo
@@ -20,11 +20,13 @@ si lo corrés N veces, la base queda igual que después de la primera corrida. T
 uv sync
 read -rs -p "API key: " K && printf 'ANTHROPIC_API_KEY=%s\n' "$K" > .env && unset K   # una sola vez
 uv run --env-file .env python -m pipeline.main     # correrlo dos veces: los conteos no cambian
-uv run pytest                                       # 44 tests; no usan la API (también corren en CI)
+uv run pytest                                       # 52 tests; no usan la API (también corren en CI)
 uv run --env-file .env python -m pipeline.evaluar  # mide el clasificador contra respuestas esperadas
 ```
 
 Para empezar de cero: `rm pipeline.db`.
+
+Para ver la base en la terminal sin volver a correr el pipeline: `uv run python -m pipeline.ver` (conteos y cola de revisión) o `uv run python -m pipeline.ver reservas pagos` (tablas completas). Para ver todo lo relacionado con una referencia de la cola (cliente, reserva, pagos, mensajes y revisiones): `uv run python -m pipeline.ver --ficha evt_008`.
 
 Para explorar las tablas en el navegador: `uvx datasette pipeline.db` (abrí http://127.0.0.1:8001).
 

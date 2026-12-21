@@ -5,10 +5,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from pipeline.clasificador import Clasificador, ClaudeClasificador
+from pipeline.contexto import Revision, revisiones_con_contexto
 from pipeline.crm import SqliteCRM
 from pipeline.db import conectar
 from pipeline.mensajes import ResumenMensajes, procesar_mensajes
 from pipeline.pagos import ResumenPagos, procesar_pagos
+from pipeline.reporte import imprimir
 from pipeline.reservas import cargar_reservas
 
 TABLAS = ("clientes", "reservas", "pagos", "clasificaciones", "revision_humana")
@@ -20,7 +22,7 @@ class ResultadoEjecucion:
     pagos: ResumenPagos
     mensajes: ResumenMensajes
     conteos: dict[str, int]
-    revisiones: list[tuple[str, str, str]]
+    revisiones: list[Revision]
 
 
 def ejecutar(ruta_db: str, dir_datos: str, clasificador: Clasificador) -> ResultadoEjecucion:
@@ -31,28 +33,10 @@ def ejecutar(ruta_db: str, dir_datos: str, clasificador: Clasificador) -> Result
         pagos = procesar_pagos(conn, str(datos / "avisos_de_pago.json"))
         mensajes = procesar_mensajes(conn, clasificador, str(datos / "mensajes_clientes.csv"))
         conteos = {tabla: conn.execute(f"SELECT COUNT(*) FROM {tabla}").fetchone()[0] for tabla in TABLAS}
-        revisiones = [
-            tuple(fila) for fila in conn.execute("SELECT tipo, referencia, motivo FROM revision_humana ORDER BY id")
-        ]
+        revisiones = revisiones_con_contexto(conn)
         return ResultadoEjecucion(reservas_nuevas, pagos, mensajes, conteos, revisiones)
     finally:
         conn.close()
-
-
-def _imprimir(resultado: ResultadoEjecucion) -> None:
-    print("== Resumen de la corrida ==")
-    print(f"Reservas nuevas:     {resultado.reservas_nuevas}")
-    print(f"Pagos nuevos:        {resultado.pagos.nuevos} (ya procesados: {resultado.pagos.ya_procesados})")
-    print(
-        f"Mensajes clasificados: {resultado.mensajes.clasificados} "
-        f"(en caché: {resultado.mensajes.cacheados}, fallidos: {resultado.mensajes.fallidos})"
-    )
-    print("\n== Registros en la base ==")
-    for tabla, cantidad in resultado.conteos.items():
-        print(f"{tabla:<17}{cantidad}")
-    print("\n== Cola de revisión humana ==")
-    for tipo, referencia, motivo in resultado.revisiones:
-        print(f"[{referencia}] {tipo}: {motivo}")
 
 
 def main() -> None:
@@ -64,7 +48,7 @@ def main() -> None:
     if not os.environ.get("ANTHROPIC_API_KEY"):
         sys.exit("Falta ANTHROPIC_API_KEY. Ejecutá con: uv run --env-file .env python -m pipeline.main")
 
-    _imprimir(ejecutar(args.db, args.datos, ClaudeClasificador()))
+    imprimir(ejecutar(args.db, args.datos, ClaudeClasificador()))
 
 
 if __name__ == "__main__":

@@ -14,7 +14,8 @@ Categorías:
 - cambio_fecha: el cliente quiere modificar la fecha de su viaje.
 - problema_pago: cobro rechazado, cobro duplicado, pago no reflejado u otro problema con un pago.
 - consulta: pregunta sobre el viaje, el paquete, la logística o la disponibilidad.
-- otro: no encaja en las anteriores (por ejemplo cancelaciones, cambios de pasajeros o mensajes sin una solicitud concreta).
+- cancelacion: el cliente quiere cancelar su reserva o su viaje.
+- otro: no encaja en las anteriores (por ejemplo cambios de pasajeros o mensajes sin una solicitud concreta).
 
 Junto con el mensaje recibís el estado de la reserva en nuestro sistema. Completá:
 - temas_multiples: true si el mensaje pide más de una gestión distinta.
@@ -26,7 +27,7 @@ Junto con el mensaje recibís el estado de la reserva en nuestro sistema. Comple
 
 
 class Clasificacion(BaseModel):
-    categoria: Literal["cambio_fecha", "problema_pago", "consulta", "otro"]
+    categoria: Literal["cambio_fecha", "problema_pago", "consulta", "cancelacion", "otro"]
     confianza: float
     temas_multiples: bool
     contradice_datos: bool
@@ -70,7 +71,9 @@ def motivo_revision(clasificacion: Clasificacion) -> str | None:
     razones = []
     if clasificacion.confianza < UMBRAL_CONFIANZA:
         razones.append(f"confianza {clasificacion.confianza:.2f}")
-    if clasificacion.categoria == "otro":
+    if clasificacion.categoria == "cancelacion":
+        razones.append("cancelación: requiere gestión manual (reembolso)")
+    if clasificacion.categoria == "otro" and not clasificacion.temas_multiples:
         razones.append("no encaja en ninguna categoría")
     if clasificacion.temas_multiples:
         razones.append("mezcla varios temas")
