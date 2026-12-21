@@ -126,6 +126,11 @@ pueden variar un caso entre corridas.
 si falla la reserva, el contacto ya quedó creado. Igual no se duplica en la siguiente corrida, porque la búsqueda por
 email lo encuentra.
 
+**Limitación conocida:** los montos se parsean como enteros porque todos los datos de ejemplo lo son. Un monto con
+decimales (`4200.50`) no se pierde, pero termina en revisión como "monto inválido". La corrección sería guardar
+centavos enteros (`420050`), como hacen las pasarelas de pago. No usaría `float`: con dinero, el redondeo rompe las
+comparaciones de conciliación (`0.1 + 0.2 != 0.3`).
+
 ## Cómo usé la IA
 
 Trabajé con Claude (Claude Code) como pair programmer: análisis de los datos, diseño, tests primero (TDD) e
