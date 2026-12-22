@@ -43,7 +43,8 @@ uv run --env-file .env python -m pipeline.evaluar   # mide el clasificador
 | Volver a llamar al modelo | Las clasificaciones se guardan por `mensaje_id`. Si la API falla, se reintenta en la próxima corrida. |
 
 Cada evento de pago se procesa en **una transacción**: si el programa se corta, hay rollback y la próxima corrida lo
-retoma. La idempotencia la garantiza el motor de la base, no un `SELECT` previo, así que no hay *race conditions*.
+retoma. La idempotencia la garantiza el motor de la base, no un `SELECT` previo: dos corridas a la vez no duplican
+pagos, aunque una puede cortarse con `database is locked` y hay que volver a correrla.
 
 ## Decisiones
 
